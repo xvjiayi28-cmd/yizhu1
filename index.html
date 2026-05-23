@@ -18,10 +18,10 @@
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 15px; line-height: 1.6; padding-bottom: 70px; overflow-x: hidden; }
 
-header { background: linear-gradient(to right, #0f172a, #1e3a8a); padding: 18px 16px; border-bottom: 1px solid var(--border); box-shadow: 0 4px 20px rgba(0,0,0,0.4); text-align: center; position: relative; }
+header { background: linear-gradient(to right, #0f172a, #1e3a8a); padding: 18px 16px; border-bottom: 1px solid var(--border); box-shadow: 0 4px 20px rgba(0,0,0,0.4); text-align: center; position: relative; z-index: 10; }
 header h1 { font-family: var(--font-serif); font-size: 20px; font-weight: 700; color: #fff; letter-spacing: 1px; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .subtitle { font-size: 12px; color: var(--text2); margin-top: 4px; }
-.settings-toggle { position: absolute; right: 16px; top: 22px; font-size: 22px; cursor: pointer; padding: 4px; }
+.settings-toggle { position: absolute; right: 16px; top: 22px; font-size: 22px; cursor: pointer; padding: 4px; z-index: 20; }
 
 /* 设置弹窗 */
 .settings-modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); z-index: 9999; align-items: center; justify-content: center; padding: 20px; }
@@ -30,7 +30,7 @@ header h1 { font-family: var(--font-serif); font-size: 20px; font-weight: 700; c
 .settings-box h3 { font-size: 16px; margin-bottom: 6px; color: #fff; }
 .settings-box p { font-size: 12px; color: var(--text2); margin-bottom: 14px; }
 
-.container { padding: 14px; max-width: 600px; margin: 0 auto; }
+.container { padding: 14px; max-width: 600px; margin: 0 auto; position: relative; z-index: 5; }
 .page { display: none; animation: fadeIn 0.3s ease; }
 .page.active { display: block; }
 @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
@@ -65,7 +65,7 @@ textarea:focus, input[type="text"]:focus { outline: none; border-color: var(--ac
 .wave-bar:nth-child(2){animation-delay:.15s} .wave-bar:nth-child(3){animation-delay:.3s} .wave-bar:nth-child(4){animation-delay:.45s} .wave-bar:nth-child(5){animation-delay:.6s}
 @keyframes wave { from{height:6px} to{height:24px; background:var(--amber)} }
 
-.transcript-box { background: var(--surface2); border: 1px dashed var(--border); border-radius: 10px; padding: 14px; min-height: 90px; max-height: 180px; overflow-y: auto; font-size: 14px; color: var(--text); margin-bottom: 14px; white-space: pre-wrap; }
+.transcript-box { background: var(--surface2); border: 1px dashed var(--border); border-radius: 10px; padding: 14px; min-height: 90px; max-height: 180px; overflow-y: auto; font-size: 14px; color: var(--text); margin-bottom: 14px; white-space: pre-wrap; cursor: text; }
 .transcript-placeholder { color: var(--text3); font-style: italic; }
 
 .keywords-card { display: none; background: linear-gradient(to bottom, var(--surface), var(--surface2)); border-left: 4px solid var(--accent); }
@@ -133,7 +133,6 @@ nav { position: fixed; bottom: 0; left: 0; right: 0; background: #0f172a; border
   <div class="settings-toggle" onclick="toggleSettings()">⚙️</div>
 </header>
 
-<!-- 设置弹窗 -->
 <div id="settingsModal" class="settings-modal">
   <div class="settings-box">
     <h3>⚙️ API Key 配置</h3>
@@ -151,7 +150,6 @@ nav { position: fixed; bottom: 0; left: 0; right: 0; background: #0f172a; border
 
 <div class="container">
 
-  <!-- Page 1: 录音问诊 -->
   <div id="page-record" class="page active">
     <div class="card">
       <div class="card-title">🎙 语音采集与转写</div>
@@ -195,7 +193,6 @@ nav { position: fixed; bottom: 0; left: 0; right: 0; background: #0f172a; border
     </div>
   </div>
 
-  <!-- Page 2: 问诊对话 -->
   <div id="page-chat" class="page">
     <div class="chat-container">
       <div id="chatScroll" class="chat-scroll">
@@ -214,7 +211,6 @@ nav { position: fixed; bottom: 0; left: 0; right: 0; background: #0f172a; border
     </div>
   </div>
 
-  <!-- Page 3: 病历结果 -->
   <div id="page-result" class="page">
     <div id="resultEmpty" class="card" style="text-align:center;color:var(--text3);padding:40px 20px;font-style:italic">
       完成问诊后，标准病历将生成在这里
@@ -306,6 +302,14 @@ let inquiryRound = 0;
 let collectedRecord = {};
 let complaintText = '';
 
+// ═══ 提示框组件 ═══
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
 // ═══ 页面切换 ═══
 function switchPage(name, el) {
   document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
@@ -322,7 +326,6 @@ function toggleRecording() {
 function startRecording() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) {
-    // 兜底：让用户直接点击文本框打字
     const box = document.getElementById('transcriptBox');
     box.contentEditable = 'true';
     box.innerHTML = '';
@@ -386,7 +389,6 @@ function clearTranscript() {
   document.getElementById('voiceStatus').textContent = '点击按钮开始录制患者描述';
 }
 
-// 点击文本框可直接编辑
 document.getElementById('transcriptBox').addEventListener('click', function() {
   if (this.contentEditable !== 'true') {
     this.contentEditable = 'true';
@@ -427,7 +429,6 @@ async function extractKeywords() {
       document.getElementById('kw-accompanying').textContent = kw.accompanying || '';
       document.getElementById('kw-trigger').textContent = kw.trigger || '';
       document.getElementById('kw-history').textContent = kw.history || '';
-      // 自动填入主诉
       if (!document.getElementById('complaintText').value) {
         document.getElementById('complaintText').value = kw.symptoms || '';
       }
@@ -480,7 +481,39 @@ async function sendToChat() {
   }
 }
 
-// ═══ 聊天输入 ═══
+// ═══ 聊天管理 ═══
+function addMsg(role, text) {
+  const scroll = document.getElementById('chatScroll');
+  const empty = document.getElementById('chatEmpty');
+  if (empty) empty.style.display = 'none';
+
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  
+  let label = '';
+  if (role === 'ai') label = '<span class="msg-label ai">🤖 智能助诊</span>';
+  if (role === 'doctor') label = '<span class="msg-label doctor">👨‍⚕️ 医生回复</span>';
+
+  div.innerHTML = `${label}<div class="msg-bubble ${role}">${text}</div>`;
+  scroll.appendChild(div);
+  scroll.scrollTop = scroll.scrollHeight;
+}
+
+function addLoadingMsg() {
+  const scroll = document.getElementById('chatScroll');
+  const div = document.createElement('div');
+  div.className = 'msg ai';
+  div.id = 'chatLoadingBubble';
+  div.innerHTML = '<span class="msg-label ai">🤖 智能助诊</span><div class="msg-bubble ai"><div class="loading-dots"><span></span><span></span><span></span></div></div>';
+  scroll.appendChild(div);
+  scroll.scrollTop = scroll.scrollHeight;
+}
+
+function removeLoadingMsg() {
+  const el = document.getElementById('chatLoadingBubble');
+  if (el) el.remove();
+}
+
 function enableInput() {
   document.getElementById('replyInput').disabled = false;
   document.getElementById('sendBtn').disabled = false;
@@ -559,8 +592,7 @@ async function sendReply() {
 // ═══ AI 调用 ═══
 async function callAI(msg, forceComplete = false) {
   conversationHistory.push({ role: 'user', content: msg });
-  const sys = forceComplete ? SYSTEM_PROMPT + '
-【强制】立即isComplete:true输出诊疗方案。' : SYSTEM_PROMPT;
+  const sys = forceComplete ? SYSTEM_PROMPT + '\n【强制】立即isComplete:true输出诊疗方案。' : SYSTEM_PROMPT;
   const resp = await fetch(BAICHUAN_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getApiKey()}` },
@@ -616,119 +648,76 @@ async function forceBuild(partial) {
     if (!result.plan) result.plan={diagnosis:['待查'],examinations:['血常规','心电图'],medications:['对症处理'],followup:['门诊随访']};
     handleComplete(result);
   } catch(e) {
-    handleComplete({record:partial.record||{},plan:{diagnosis:['待查'],examinations:['血常规'],medications:['对症'],followup:['随访']}});
-  }
-}
-
-async function handleComplete(result) {
-  if (result.record) Object.assign(collectedRecord, result.record);
-  addMsg('system', '✅ 问诊完成，正在生成标准病历…');
-  document.getElementById('replyInput').disabled = true;
-  document.getElementById('sendBtn').disabled = true;
-  document.getElementById('forceBtn').classList.remove('show');
-
-  setTimeout(async () => {
-    switchPage('result', document.querySelectorAll('.tab-item')[2]);
-    document.getElementById('resultEmpty').style.display = 'none';
-    document.getElementById('resultContent').style.display = 'block';
-    document.getElementById('res-complaint').textContent = complaintText;
-    if (result.plan) renderPlan(result.plan);
-    await generateHIS(result);
-  }, 600);
-}
-
-async function generateHIS(result) {
-  const r = result.record || collectedRecord;
-  const prompt = `你是三甲医院住院医师，按病历书写规范生成现病史和既往史，只输出JSON：
-{"present":"完整现病史段落（含起病时间、症状、伴随、阴性症状、一般情况）","history":"既往史（含慢性病、手术、药物过敏）"}
-主诉：${complaintText}，起病：${r.onset||''}，症状：${r.symptoms||''}，伴随：${r.accompanying||''}，既往：${r.history||''}，诊疗：${r.treatment||''}`;
-  try {
-    const resp = await fetch(BAICHUAN_URL, {
-      method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${getApiKey()}`},
-      body:JSON.stringify({model:BAICHUAN_MODEL,messages:[{role:'user',content:prompt}],temperature:0.1,max_tokens:1500})
+    handleComplete({
+      record: { onset: "详见病史", symptoms: complaintText, accompanying: "无", history: "无", treatment: "无" },
+      plan: { diagnosis: ['待查'], examinations: ['血常规'], medications: ['常规处理'], followup: ['门诊随访'] }
     });
-    const data = await resp.json();
-    const text = data.choices?.[0]?.message?.content||'';
-    const m = text.match(/\{[\s\S]*\}/);
-    if (m) {
-      const p = JSON.parse(m[0]);
-      document.getElementById('res-present').textContent = p.present||'';
-      document.getElementById('res-history').textContent = p.history||r.history||'既往体健。';
-    }
-  } catch(e) {
-    document.getElementById('res-present').textContent = [r.onset,r.symptoms,r.accompanying].filter(Boolean).join('。')+'。';
-    document.getElementById('res-history').textContent = r.history||'既往体健。';
   }
 }
 
-function renderPlan(plan) {
-  document.getElementById('res-plan').innerHTML = `
-    <div class="plan-item-card"><div class="plan-item-title">🔬 辅助检查</div><ul class="plan-item-list">${plan.examinations.map(e=>`<li>${e}</li>`).join('')}</ul></div>
-    <div class="plan-item-card"><div class="plan-item-title">🩻 初步诊断</div><ul class="plan-item-list">${plan.diagnosis.map(d=>`<li>${d}</li>`).join('')}</ul></div>
-    <div class="plan-item-card"><div class="plan-item-title">💊 治疗方案</div><ul class="plan-item-list">${plan.medications.map(m=>`<li>${m}</li>`).join('')}</ul></div>
-    <div class="plan-item-card"><div class="plan-item-title">📅 随访建议</div><ul class="plan-item-list">${plan.followup.map(f=>`<li>${f}</li>`).join('')}</ul></div>`;
+// ═══ 结果渲染与输出 ═══
+function handleComplete(result) {
+  switchPage('result', document.querySelectorAll('.tab-item')[2]);
+  document.getElementById('resultEmpty').style.display = 'none';
+  document.getElementById('resultContent').style.display = 'block';
+
+  document.getElementById('res-complaint').textContent = complaintText;
+  
+  const rec = result.record || {};
+  const presentText = `患者因“${complaintText}”就诊。\n发病情况：${rec.onset||'未诉'}\n主要症状：${rec.symptoms||'同主诉'}\n伴随症状：${rec.accompanying||'无'}\n诊疗经过：${rec.treatment||'未在外面接受特殊治疗'}`;
+  document.getElementById('res-present').textContent = presentText;
+  document.getElementById('res-history').textContent = rec.history || '既往体健，无重大疾病史，无药物过敏史。';
+
+  const plan = result.plan || {};
+  const grid = document.getElementById('res-plan');
+  grid.innerHTML = '';
+  
+  const sections = [
+    { title: '拟诊结论', items: plan.diagnosis },
+    { title: '拟定检查', items: plan.examinations },
+    { title: '建议用药', items: plan.medications },
+    { title: '随访嘱托', items: plan.followup }
+  ];
+
+  sections.forEach(s => {
+    if (s.items && s.items.length) {
+      const card = document.createElement('div');
+      card.className = 'plan-item-card';
+      card.innerHTML = `<div class="plan-item-title">${s.title}</div><ul class="plan-item-list">${s.items.map(i=>`<li>${i}</li>`).join('')}</ul>`;
+      grid.appendChild(card);
+    }
+  });
   document.getElementById('planCard').style.display = 'block';
+  showToast('🎉 病历文书生成完毕');
 }
 
-// ═══ 消息渲染 ═══
-function addMsg(role, text) {
-  document.getElementById('chatEmpty')?.remove();
-  const scroll = document.getElementById('chatScroll');
-  const div = document.createElement('div');
-  div.className = 'msg ' + role;
-  if (role === 'system') { div.innerHTML = `<div class="msg-bubble system">${text}</div>`; }
-  else { div.innerHTML = `<div class="msg-label ${role}">${role==='ai'?'⚕ AI助手':'👨‍⚕️ 医生'}</div><div class="msg-bubble ${role}">${text}</div>`; }
-  scroll.appendChild(div);
-  scroll.scrollTop = scroll.scrollHeight;
-}
-function addLoadingMsg() {
-  document.getElementById('chatEmpty')?.remove();
-  const scroll = document.getElementById('chatScroll');
-  const div = document.createElement('div');
-  div.className = 'msg ai'; div.id = 'loadingMsg';
-  div.innerHTML = `<div class="msg-label ai">⚕ AI助手</div><div class="msg-bubble ai"><div class="loading-dots"><span></span><span></span><span></span></div></div>`;
-  scroll.appendChild(div);
-  scroll.scrollTop = scroll.scrollHeight;
-}
-function removeLoadingMsg() { document.getElementById('loadingMsg')?.remove(); }
-
-// ═══ 分享导出 ═══
-function getFullText() {
-  return `【主诉】
-${document.getElementById('res-complaint').textContent}
-
-【现病史】
-${document.getElementById('res-present').textContent}
-
-【既往史】
-${document.getElementById('res-history').textContent}
-
-——
-AI辅助生成，请医师核实`;
-}
-function copyAllAndShare() {
-  const text = getFullText();
-  if (navigator.clipboard) { navigator.clipboard.writeText(text).then(()=>showToast('已复制，去微信粘贴发送给电脑')); }
-  else { const el=document.createElement('textarea'); el.value=text; document.body.appendChild(el); el.select(); document.execCommand('copy'); document.body.removeChild(el); showToast('已复制'); }
-}
-function shareViaSystem() {
-  if (navigator.share) { navigator.share({title:'病历文书',text:getFullText()}).catch(()=>copyAllAndShare()); }
-  else { copyAllAndShare(); }
-}
-function downloadTxt() {
-  const blob = new Blob([getFullText()], {type:'text/plain;charset=utf-8'});
-  const a = document.createElement('a'); a.href=URL.createObjectURL(blob);
-  a.download=`病历_${new Date().toLocaleDateString('zh-CN').replace(/\//g,'-')}.txt`; a.click();
-}
 function copyField(id) {
-  const text = document.getElementById(id).textContent;
-  if (navigator.clipboard) { navigator.clipboard.writeText(text).then(()=>showToast('已复制')); }
-  else { const el=document.createElement('textarea'); el.value=text; document.body.appendChild(el); el.select(); document.execCommand('copy'); document.body.removeChild(el); showToast('已复制'); }
+  const txt = document.getElementById(id).textContent;
+  navigator.clipboard.writeText(txt).then(() => showToast('已复制该栏内容 ✓'));
 }
-function showToast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg; t.classList.add('show');
-  setTimeout(()=>t.classList.remove('show'), 2500);
+
+function buildAllText() {
+  return `【主诉】\n${document.getElementById('res-complaint').textContent}\n\n【现病史】\n${document.getElementById('res-present').textContent}\n\n【既往史】\n${document.getElementById('res-history').textContent}`;
+}
+
+function copyAllAndShare() {
+  navigator.clipboard.writeText(buildAllText()).then(() => showToast('全部病历已复制，请去微信粘贴 ✓'));
+}
+
+function shareViaSystem() {
+  if (navigator.share) {
+    navigator.share({ title: '患者临床病历文书', text: buildAllText() }).catch(() => {});
+  } else {
+    copyAllAndShare();
+  }
+}
+
+function downloadTxt() {
+  const blob = new Blob([buildAllText()], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `病历留存_${new Date().toISOString().slice(0,10)}.txt`;
+  a.click();
 }
 </script>
 </body>
